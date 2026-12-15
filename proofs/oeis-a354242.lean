@@ -1,13 +1,12 @@
 import OMAStatements.S_oeis_a354242
 import Mathlib
+open OMA.S_oeis_a354242 Finset
 
-namespace OMA.S_oeis_a354242
-
-private def Δ : ℕ → (ℕ → ℤ) → ℕ → ℤ
+def Δ : ℕ → (ℕ → ℤ) → ℕ → ℤ
   | 0, f, x => f x
   | j + 1, f, x => Δ j f (x + 1) - Δ j f x
 
-private lemma Δ_mul (f : ℕ → ℤ) (j x : ℕ) :
+lemma Δ_mul (f : ℕ → ℤ) (j x : ℕ) :
     Δ (j + 1) (fun y => (y : ℤ) * f y) x =
       (x + j + 1 : ℤ) * Δ (j + 1) f x + (j + 1 : ℤ) * Δ j f x := by
   induction j generalizing x with
@@ -19,12 +18,12 @@ private lemma Δ_mul (f : ℕ → ℤ) (j x : ℕ) :
     have hs : Δ (j + 2) f x = Δ (j + 1) f (x + 1) - Δ (j + 1) f x := rfl
     rw [hs]; push_cast; linear_combination -((j : ℤ) + 1) * hx
 
-private lemma Δ_one (j x : ℕ) : Δ (j + 1) (fun _ => 1) x = 0 := by
+lemma Δ_one (j x : ℕ) : Δ (j + 1) (fun _ => 1) x = 0 := by
   induction j generalizing x with
   | zero => simp [Δ]
   | succ j ih => change Δ (j + 1) _ (x + 1) - Δ (j + 1) _ x = 0; rw [ih, ih, sub_self]
 
-private lemma Δ_pow (n j : ℕ) :
+lemma Δ_pow (n j : ℕ) :
     Δ j (fun x => (x : ℤ) ^ n) 0 = ((j.factorial * Nat.stirlingSecond n j : ℕ) : ℤ) := by
   induction n generalizing j with
   | zero =>
@@ -39,7 +38,7 @@ private lemma Δ_pow (n j : ℕ) :
       rw [Δ_mul, ih (j + 1), ih j, Nat.stirlingSecond_succ_succ]
       simp [Nat.factorial_succ]; ring
 
-private lemma pow_per {k n : ℕ} (hk : 0 < k) (hn : k ≤ n) (x : ℕ) :
+lemma pow_per {k n : ℕ} (hk : 0 < k) (hn : k ≤ n) (x : ℕ) :
     x ^ (n + k.totient) ≡ x ^ n [MOD k] := by
   rcases eq_or_ne x 0 with rfl | hx
   · simp [Nat.ModEq, zero_pow (by omega : n ≠ 0), zero_pow (by omega : n + k.totient ≠ 0)]
@@ -57,34 +56,32 @@ private lemma pow_per {k n : ℕ} (hk : 0 < k) (hn : k ≤ n) (x : ℕ) :
     rw [pow_add, ht, pow_mul]
     simpa using ((hE.pow t).mul_left (x ^ n)).symm
 
-private lemma Δ_mod {k : ℕ} {f g : ℕ → ℤ} (h : ∀ x, f x ≡ g x [ZMOD k]) (j x : ℕ) :
+lemma Δ_mod {k : ℕ} {f g : ℕ → ℤ} (h : ∀ x, f x ≡ g x [ZMOD k]) (j x : ℕ) :
     Δ j f x ≡ Δ j g x [ZMOD k] := by
   induction j generalizing x with
   | zero => exact h x
   | succ j ih => exact (ih (x + 1)).sub (ih x)
 
-private lemma trunc (g : ℕ → ℤ) {k n : ℕ} (hk : 0 < k) (hn : k ≤ n) :
-    egfSequence g n ≡ ∑ j ∈ Finset.range k, g j * j.factorial * Nat.stirlingSecond n j [ZMOD k] := by
+lemma trunc (g : ℕ → ℤ) {k n : ℕ} (hk : 0 < k) (hn : k ≤ n) :
+    egfSequence g n ≡ ∑ j ∈ range k, g j * j.factorial * Nat.stirlingSecond n j [ZMOD k] := by
   unfold egfSequence
-  rw [← Finset.sum_range_add_sum_Ico _ (show k ≤ n + 1 by omega)]
-  have htail : (∑ j ∈ Finset.Ico k (n + 1), g j * j.factorial * Nat.stirlingSecond n j) ≡ 0 [ZMOD k] :=
+  rw [← sum_range_add_sum_Ico _ (show k ≤ n + 1 by omega)]
+  have htail : (∑ j ∈ Ico k (n + 1), g j * j.factorial * Nat.stirlingSecond n j) ≡ 0 [ZMOD k] :=
     Int.ModEq.sum_zero fun j hj => Int.modEq_zero_iff_dvd.2
-      (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (Int.ofNat_dvd.2 (Nat.dvd_factorial hk (Finset.mem_Ico.1 hj).1)) _) _)
-  simpa using htail.add_left (∑ j ∈ Finset.range k, g j * j.factorial * Nat.stirlingSecond n j)
+      (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (Int.ofNat_dvd.2 (Nat.dvd_factorial hk (mem_Ico.1 hj).1)) _) _)
+  simpa using htail.add_left (∑ j ∈ range k, g j * j.factorial * Nat.stirlingSecond n j)
 
-private lemma S_per (g : ℕ → ℤ) {k n : ℕ} (hk : 0 < k) (hn : k ≤ n) (j : ℕ) :
+lemma S_per (g : ℕ → ℤ) {k n : ℕ} (hk : 0 < k) (hn : k ≤ n) (j : ℕ) :
     g j * j.factorial * Nat.stirlingSecond (n + k.totient) j ≡
       g j * j.factorial * Nat.stirlingSecond n j [ZMOD k] := by
   have h := Δ_mod (fun x => by simpa [Nat.cast_pow] using Int.natCast_modEq_iff.2 (pow_per hk hn x)) j 0
   rw [Δ_pow, Δ_pow] at h
   simpa [Nat.cast_mul, mul_assoc] using h.mul_left (g j)
 
-private lemma per (g : ℕ → ℤ) : totientPeriod (egfSequence g) := fun k hk =>
+lemma per (g : ℕ → ℤ) : totientPeriod (egfSequence g) := fun k hk =>
   ⟨k.totient, Nat.totient_pos.2 hk, dvd_refl _, k, fun n hn =>
     (trunc g hk (by omega)).trans
       ((Int.ModEq.sum fun j _ => S_per g hk hn j).trans (trunc g hk hn).symm)⟩
 
-end OMA.S_oeis_a354242
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a354242.main :=
-  ⟨OMA.S_oeis_a354242.per fun j => (Nat.choose (2 * j) j : ℤ), OMA.S_oeis_a354242.per⟩
+  ⟨per fun j => (Nat.choose (2 * j) j : ℤ), per⟩
